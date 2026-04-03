@@ -18,7 +18,9 @@ DBusInputStream::DBusInputStream(const CommonAPI::DBus::DBusMessage &_message)
       message_(_message) {
 }
 
-DBusInputStream::~DBusInputStream() {}
+DBusInputStream::~DBusInputStream() {
+    delete exception_;
+}
 
 const CommonAPI::DBus::DBusError& DBusInputStream::getError() const {
     return (*exception_);
@@ -29,6 +31,7 @@ bool DBusInputStream::isErrorSet() const {
 }
 
 void DBusInputStream::clearError() {
+    delete exception_;
     exception_ = nullptr;
 }
 
@@ -49,6 +52,7 @@ char *DBusInputStream::_readRaw(const size_t _size) {
 }
 
 void DBusInputStream::setError() {
+    delete exception_;
     exception_ = new CommonAPI::DBus::DBusError();
 }
 
