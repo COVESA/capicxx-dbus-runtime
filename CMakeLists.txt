@@ -138,10 +138,14 @@ message(STATUS "CommonAPI Version: ${CommonAPI_VERSION}")
 
 ###############################################################################
 # find DBus by using the 'pkg-config' tool
-if ("${USE_INSTALLED_DBUS}" STREQUAL "ON")
-    FIND_PACKAGE(DBus1 1.4 REQUIRED CONFIG NO_CMAKE_PACKAGE_REGISTRY)
+if(PkgConfig_FOUND)
+    pkg_check_modules(DBus1 REQUIRED dbus-1)
 else()
-    FIND_PACKAGE(DBus1 1.4 REQUIRED CONFIG NO_SYSTEM_ENVIRONMENT_PATH NO_CMAKE_SYSTEM_PATH)
+    if ("${USE_INSTALLED_DBUS}" STREQUAL "ON")
+        FIND_PACKAGE(DBus1 1.4 REQUIRED CONFIG NO_CMAKE_PACKAGE_REGISTRY)
+    else()
+        FIND_PACKAGE(DBus1 1.4 REQUIRED CONFIG NO_SYSTEM_ENVIRONMENT_PATH NO_CMAKE_SYSTEM_PATH)
+    endif()
 endif()
 
 message(STATUS "DBus1_INCLUDE_DIRS: ${DBus1_INCLUDE_DIRS}")
