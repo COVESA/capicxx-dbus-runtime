@@ -375,16 +375,13 @@ bool DBusObjectManager::addToRegisteredObjectsTable(DBusInterfaceHandlerPath ifp
     }
     else {
         // found. search through vector to find the handler
-        std::vector<std::shared_ptr<DBusInterfaceHandler>> handlerList = handlerRecord->second;
+        auto& handlerList = handlerRecord->second;
         auto adapter = find(handlerList.begin(), handlerList.end(), handler);
         if (adapter != handlerList.end()) {
             // found; don't add
             return false;
         }
-        else {
-            handlerList.push_back(handler);
-            handlerRecord->second = handlerList;
-        }
+        handlerList.push_back(handler);
     }
     return true;
 }
