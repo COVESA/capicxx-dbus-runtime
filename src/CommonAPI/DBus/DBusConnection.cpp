@@ -921,19 +921,44 @@ bool DBusConnection::sendDBusMessageWithReplyAsync(
             };
 
         DBusMessageReplyAsyncHandler* asyncHandler = nullptr;
+        bool alreadyCompleted = false;
         {
             std::lock_guard<std::mutex> enforcerLock(enforceTimeoutMutex_);
-            auto ret = timeoutMap_.insert( { libdbusPendingCall, toInsert } );
-            if (ret.second == false) {
-                // key has been reused
-                // update the map value with the new info
-                auto it = timeoutMap_.find(ret.first->first);
-                if(it != timeoutMap_.end()) {
-                    asyncHandler = std::get<1>(it->second);
+            // Check completion under enforceTimeoutMutex_ so the check-and-insert
+            // is atomic with respect to the enforcer thread's map traversal.
+            // If the D-Bus main loop dispatched the reply between the release of
+            // connectionGuard_ (above) and this point, the pending call is already
+            // completed: the notify thunk has fired, called the callback, and
+            // called dbus_pending_call_unref().  Inserting the stale pointer into
+            // timeoutMap_ would allow the enforcer thread to unref it a second
+            // time -> use-after-free (issue #27).
+            if (dbus_pending_call_get_completed(libdbusPendingCall)) {
+                alreadyCompleted = true;
+            } else {
+                auto ret = timeoutMap_.insert( { libdbusPendingCall, toInsert } );
+                if (ret.second == false) {
+                    // key has been reused
+                    // update the map value with the new info
+                    auto it = timeoutMap_.find(ret.first->first);
+                    if(it != timeoutMap_.end()) {
+                        asyncHandler = std::get<1>(it->second);
+                    }
+                    timeoutMap_.erase(ret.first);
+                    timeoutMap_.insert( { libdbusPendingCall, toInsert } );
                 }
-                timeoutMap_.erase(ret.first);
-                timeoutMap_.insert( { libdbusPendingCall, toInsert } );
             }
+        }
+
+        if (alreadyCompleted) {
+            // The notify thunk already called dbus_pending_call_unref() and
+            // invoked the reply callback.  The callback set executionFinished and
+            // notified the enforcer, but since we never inserted into timeoutMap_
+            // the enforcer will not find the handler.  Schedule it for deletion
+            // here so it is not leaked.
+            std::lock_guard<std::mutex> asyncHandlersLock(asyncHandlersToDeleteMutex_);
+            asyncHandlersToDelete_.push_back(replyAsyncHandler);
+            proxyPushFunctionToMainLoop(std::bind(&DBusConnection::deleteAsyncHandlers, this));
+            return true;
         }
 
         if(asyncHandler) {
