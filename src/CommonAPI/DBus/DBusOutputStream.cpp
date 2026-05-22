@@ -48,8 +48,12 @@ bool DBusOutputStream::hasError() const {
 void DBusOutputStream::flush() {
     const std::string::size_type toWrite = payload_.size();
     dbusMessage_.setBodyLength(static_cast<int>(toWrite));
-    char* destinationDataPtr = dbusMessage_.getBodyData();
-    memcpy(destinationDataPtr, payload_.c_str(), toWrite);
+    if (toWrite > 0) {
+        char* destinationDataPtr = dbusMessage_.getBodyData();
+        if (destinationDataPtr) {
+            memcpy(destinationDataPtr, payload_.c_str(), toWrite);
+        }
+    }
 }
 
 void DBusOutputStream::setError() {
