@@ -90,6 +90,7 @@ DBusMessage::createMethodCall(
                                     interface.c_str(), _method.c_str());
     if (NULL == methodCall) {
         COMMONAPI_ERROR(std::string(__FUNCTION__), " dbus_message_new_method_call() returned NULL");
+        return DBusMessage(nullptr);
     }
 
     if ("" != _signature)
@@ -103,6 +104,7 @@ DBusMessage::createMethodReturn(const std::string &_signature) const {
     ::DBusMessage *methodReturn = dbus_message_new_method_return(message_);
     if (NULL == methodReturn) {
         COMMONAPI_ERROR(std::string(__FUNCTION__), " dbus_message_new_method_return() returned NULL");
+        return DBusMessage(nullptr);
     }
 
     if ("" != _signature)
@@ -123,6 +125,7 @@ DBusMessage::createMethodError(
           = dbus_message_new_error(message_, _code.c_str(), _info.c_str());
     if (NULL == methodError) {
         COMMONAPI_ERROR(std::string(__FUNCTION__), " dbus_message_new_error() returned NULL");
+        return DBusMessage(nullptr);
     }
 
     dbus_message_set_signature(methodError, _signature.c_str());
@@ -139,6 +142,7 @@ DBusMessage::createSignal(
           = dbus_message_new_signal(_path.c_str(), _interface.c_str(), _signal.c_str());
     if (NULL == messageSignal) {
         COMMONAPI_ERROR(std::string(__FUNCTION__), " dbus_message_new_signal() returned NULL");
+        return DBusMessage(nullptr);
     }
 
     if ("" != _signature)
