@@ -905,7 +905,9 @@ bool DBusConnection::sendDBusMessageWithReplyAsync(
                 CallStatus::CONNECTION_FAILED,
                 nullptr));
         }
-        mainLoopContext_.lock()->wakeup();
+        if (auto lockedContext = mainLoopContext_.lock()) {
+            lockedContext->wakeup();
+        }
         return true;
     }
 
